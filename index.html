@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Grupça ne yapacağınıza ya da ne yiyeceğinize birlikte karar verin. Linki gönder, herkes kendi telefonunda kaydırsın, puan tablosu kararı versin.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bana Fark Eder">
+<meta property="og:description" content="Bugün ne yapsak? Linki gönder, herkes kaydırsın, puan tablosu karar versin.">
+<meta name="theme-color" content="#0b7a6b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A1%3C/text%3E%3C/svg%3E">
+<style>body{margin:0}</style>
+<title>Bana Fark Eder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* Layout: tek sütun telefon ekranı; her adım tek bir iş. Çini mavisi zemin, nar ve safran. */
+:root{color-scheme:light;--bg:#e9f1f2;--surface:#fff;--fg:#10303a;--muted:#50707a;--line:#c5d8dc;--yes:#0b7a6b;--no:#c0334d;--accent:#f2b632;--on-accent:#2b1c00;--on-strong:#fff;
+--shadow:0 1px 2px rgba(16,48,58,.08),0 16px 32px -18px rgba(16,48,58,.4);--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Figtree",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c2028;--surface:#153039;--fg:#eaf4f5;--muted:#9bbac2;--line:#2b4b55;--yes:#35b8a2;--no:#ee6a80;--on-strong:#08181e;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 32px -18px rgba(0,0,0,.8)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c2028;--surface:#153039;--fg:#eaf4f5;--muted:#9bbac2;--line:#2b4b55;--yes:#35b8a2;--no:#ee6a80;--on-strong:#08181e;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 32px -18px rgba(0,0,0,.8)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:radial-gradient(110% 420px at 50% 0,color-mix(in srgb,var(--accent) 24%,transparent),transparent) no-repeat,var(--bg);color:var(--fg);font:16px/1.5 var(--body)}
+main{max-width:420px;margin:0 auto;padding-block:20px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center}
+section{display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);font-weight:800;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:3rem}h2{font-size:1.9rem}
+p{margin:0;color:var(--muted)}
+button{font:700 1rem var(--body);border:2px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:13px 18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-height:54px;font-size:1.08rem;box-shadow:0 12px 22px -12px var(--accent)}
+.row{display:flex;gap:10px}.row>button{flex:1}
+.pick[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+#stage{position:relative;height:min(380px,52vh);min-height:300px}
+.card{box-shadow:var(--shadow);position:absolute;inset:0;background:var(--surface);border:2px solid var(--line);border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;touch-action:none;user-select:none;cursor:grab}
+.card.next{transform:scale(.95) translateY(14px);pointer-events:none}
+.emoji{font-size:6.5rem;line-height:1.2}
+.stamp{position:absolute;top:18px;font:800 1.4rem var(--display);padding:4px 12px;border:3px solid;border-radius:10px;opacity:0}
+.stamp.y{left:18px;color:var(--yes);rotate:-10deg}.stamp.n{right:18px;color:var(--no);rotate:10deg}
+.yes{background:var(--yes);border-color:var(--yes);color:var(--on-strong)}
+.no{background:var(--no);border-color:var(--no);color:var(--on-strong)}
+#bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden}#bar i{display:block;height:100%;background:var(--accent)}
+#wheelBox{position:relative;width:min(300px,100%);margin:0 auto}
+#wheel{width:100%;aspect-ratio:1;display:block;transition:transform 3.5s cubic-bezier(.12,.7,.1,1)}
+#pin{position:absolute;top:-8px;left:50%;translate:-50% 0;border:14px solid transparent;border-top:26px solid var(--fg);z-index:1}
+ul{list-style:none;margin:0;padding:0;text-align:left}li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+small{color:var(--muted)}
+.box{box-shadow:var(--shadow);border:2px solid var(--line);border-radius:18px;padding:10px 14px;background:var(--surface)}
+.box small{display:block}
+input{flex:1;min-width:0;font:600 1rem var(--body);padding:12px 16px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--fg)}
+input:focus-visible{outline:3px solid var(--accent)}
+#addForm>button{flex:none}
+#ownList{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#ownList:empty{display:none}
+#ownList button{padding:6px 12px;font-size:.9rem}
+.tag{font-size:.85rem;color:var(--muted);font-weight:700}
+#starts{display:flex;flex-direction:column;gap:8px}
+#starts label{display:flex;align-items:center;gap:10px;font-weight:700}
+select{flex:1;min-width:0;font:600 1rem var(--body);padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--fg)}
+#map{color:var(--fg);font-weight:700}
+#sides button{padding-inline:6px;font-size:.9rem}
+.place{font-weight:700;color:var(--fg);font-size:1.15rem}
+@media (prefers-reduced-motion:reduce){#wheel{transition:none}}
+details{border:2px solid var(--line);border-radius:18px;padding:0 14px;background:var(--surface)}
+summary{cursor:pointer;font-weight:700;padding:12px 0}
+details>div{display:flex;flex-direction:column;gap:12px;padding-bottom:14px}
+h3{font:800 1.15rem var(--display);margin:0}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.wrap>button{flex:1 1 40%}
+.btn{display:block;font-weight:700;border-radius:999px;padding:13px 18px;text-decoration:none;background:var(--yes);color:var(--on-strong)}
+.link{overflow-wrap:anywhere;user-select:all;font-size:.9rem}
+#resultImg{width:min(260px,100%);margin:0 auto;border-radius:18px;display:block}
+#err{color:var(--no);font-weight:700}
+body[data-mode="food"]{--bg:#fbefe6;--surface:#fff;--fg:#3a1c10;--muted:#86604f;--line:#ecd3c0;--accent:#ff8a3d;--on-accent:#2b1200}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body[data-mode="food"]{--bg:#24130c;--surface:#35201a;--fg:#fbeee6;--muted:#cfa996;--line:#55382b}}
+:root[data-theme="dark"] body[data-mode="food"]{--bg:#24130c;--surface:#35201a;--fg:#fbeee6;--muted:#cfa996;--line:#55382b}
+body.date{--bg:#fbeef0;--surface:#fff;--fg:#43141d;--muted:#8b5a63;--line:#efd0d5;--accent:#ae2a43;--on-accent:#fff;--yes:#ae2a43;--no:#7d686c;--on-strong:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.date{--bg:#220e12;--surface:#33171d;--fg:#fbeaec;--muted:#d2a3aa;--line:#572b33;--accent:#e5687c;--on-accent:#22060b;--yes:#e5687c;--no:#a98f93;--on-strong:#22060b}}
+:root[data-theme="dark"] body.date{--bg:#220e12;--surface:#33171d;--fg:#fbeaec;--muted:#d2a3aa;--line:#572b33;--accent:#e5687c;--on-accent:#22060b;--yes:#e5687c;--no:#a98f93;--on-strong:#22060b}
+#themes>button{flex:1}
+#surpriseCard{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 16px;border-radius:28px}
+#route{text-align:left;display:flex;flex-direction:column;gap:8px}
+#route h3,#route button{text-align:center}
+#route a{color:var(--fg);font-weight:700;text-align:center}
+#appName{font-size:clamp(2rem,10.5vw,2.8rem)}
+#tagline{margin-top:-8px;font-weight:700}
+#joinForm>button{flex:none}
+.link.code{font:800 2.2rem var(--display)}
+
+.emoji{display:block}
+.photo{width:100%;height:150px;object-fit:cover;border-radius:18px;display:block}
+.price{display:inline-flex;align-items:center;font-size:1.1rem;font-weight:700;letter-spacing:.08em;color:var(--fg)}
+.price i{font-style:normal;color:var(--muted);opacity:.38}
+.price i.on{opacity:1;color:var(--fg)}
+.price b{font-size:.78rem;color:var(--muted);letter-spacing:0}
+.meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
+#joinForm>button{flex:none}
+.link.code{font:800 2.2rem var(--display)}
+#tagline{margin-top:-8px;font-weight:700}
+#appName{font-size:clamp(2rem,10.5vw,2.8rem)}
+.card h2{font-size:1.7rem}
+
+/* ---- Ana ekran: az karar, çok özen ---- */
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px}
+#appName{letter-spacing:-.02em}
+.fan{position:relative;width:220px;height:118px;margin-bottom:4px}
+.fan i{position:absolute;left:50%;bottom:0;width:82px;height:104px;margin-left:-41px;border-radius:20px;background:var(--surface);border:2px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;font:normal 2.5rem/1 var(--body);transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r));animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both}
+.fan i:nth-child(1){--x:-56px;--y:0px;--r:-13deg}
+.fan i:nth-child(2){--x:0px;--y:-10px;--r:0deg;z-index:1;animation-delay:.08s}
+.fan i:nth-child(3){--x:56px;--y:0px;--r:13deg;animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateX(0) translateY(30px) rotate(0) scale(.8)}}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#dateToggle{margin-top:-4px}
+#dateToggle[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+body.date .tile[data-kind="plan"]{--t1:#c8344f;--t2:#8f1f3a}
+.tile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:14px 4px 12px;border-radius:22px;background:var(--surface);box-shadow:var(--shadow);transition:transform .18s,background .18s,color .18s}
+.tile[data-kind="plan"]{--t1:#0f8a78;--t2:#0a5f7a}.tile[data-kind="food"]{--t1:#d4590f;--t2:#b03a08}.tile[data-kind="date"]{--t1:#c8344f;--t2:#8f1f3a}
+.tile .ic{font-size:1.9rem;line-height:1.25}
+.tile b{font:800 clamp(.9rem,4.2vw,1.02rem)/1.2 var(--display)}
+.tile small{font-size:.78rem}
+.tile[aria-pressed="true"]{background:linear-gradient(160deg,var(--t1),var(--t2));border-color:transparent;color:#fff;transform:translateY(-3px)}
+.tile[aria-pressed="true"] small{color:rgba(255,255,255,.88)}
+.panel{display:flex;flex-direction:column;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:4px 16px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.field+.field{border-top:1px solid var(--line)}.field[hidden]+.field{border-top:0}
+.field>span{font-weight:700;color:var(--muted);flex:none}
+.field.stack{flex-direction:column;align-items:stretch;gap:10px}
+.field .row{justify-content:flex-end}
+#cities{justify-content:stretch}
+#cities button{padding:9px 6px;font-size:.95rem}
+#counts button{flex:none;width:44px;height:44px;padding:0}
+#weather{font-size:.88rem;font-weight:600;color:var(--fg)}
+#weather small{display:block;font-weight:400}
+#deckInfo{font-size:.85rem;padding:10px 0 12px;border-top:1px solid var(--line)}
+#brain{font-size:.85rem;padding:10px 0 12px;border-top:1px solid var(--line)}
+#brain:empty{display:none}
+.cta{display:flex;flex-direction:column;gap:8px}
+#start:not(.primary),#surprise{background:none;border:0;color:var(--fg);padding:8px 4px;min-height:0;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:5px}
+#start.primary{min-height:54px}
+#surprise{margin-top:-8px}
+#more>summary{list-style:none;text-align:center;color:var(--muted);padding:6px 0}
+#more>summary::-webkit-details-marker{display:none}
+#more>summary::after{content:" ▾"}
+#more[open]>summary::after{content:" ▴"}
+#more{border:0;background:none;padding:0}
+#more>div{text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:16px}
+.set{display:flex;flex-direction:column;gap:8px}
+.set h3{font:700 .78rem var(--body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:.8rem;font-weight:700;color:var(--muted)}
+.steps div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.steps i{font-style:normal;font-size:1.5rem}
+@media (prefers-reduced-motion:reduce){.fan i{animation:none}.tile{transition:none}}
+</style>
+<main>
+<p id="err" role="alert" hidden></p>
+<section id="home">
+  <header class="hero">
+    <div id="fan" class="fan" aria-hidden="true"></div>
+    <h1 id="appName">Bana Fark Eder</h1>
+    <p id="tagline">Bugün ne yapsak?</p>
+  </header>
+  <div id="modes" class="tiles" role="group" aria-label="Ne yapacaksınız?"></div>
+  <button id="dateToggle" class="pick" type="button" aria-pressed="false">💘 İlk buluşma, baş başa</button>
+  <div class="panel">
+    <div class="field stack" id="cityField"><span>📍 Hangi şehir?</span><div class="row" id="cities"></div><div id="weather" aria-live="polite" hidden></div></div>
+    <div class="field" id="peopleField"><span id="countTitle">Kaç kişi?</span><div class="row" id="counts"></div></div>
+    <p id="deckInfo"></p>
+    <p id="brain"></p>
+  </div>
+  <div class="cta">
+    <button class="primary" id="createRoom">Oda linki oluştur</button>
+    <button id="start">Tek telefonda oyna</button>
+  </div>
+  <button id="surprise">🎲 Şaşırt beni</button>
+  <details id="more"><summary>Daha fazla ayar</summary><div>
+    <div class="set"><h3>Takma adın</h3><input id="nickHome" maxlength="20" placeholder="İsteğe bağlı" aria-label="Takma adın, isteğe bağlı" autocomplete="nickname"></div>
+    <div class="set" id="sideBox"><h3>İstanbul'da neresi?</h3><div class="row" id="sides"></div></div>
+    <div class="set" id="themeBox" hidden><h3>Tür</h3><div class="wrap" id="themes"></div></div>
+    <div class="set"><h3>Bütçe</h3><div class="row" id="budgets"></div></div>
+    <div class="set"><h3>Kendi seçeneğin</h3>
+      <form id="addForm" class="row"><input id="own" maxlength="30" placeholder="Örn. bizim kafe" aria-label="Kendi seçeneğin"><button>Ekle</button></form>
+      <div id="ownList"></div>
+    </div>
+    <div class="set" id="tasteBox"><h3>Akıllı öneri</h3><button type="button" id="resetTaste">Öğrendiklerimi sıfırla</button><small>Zevkin yalnızca bu telefonda tutulur.</small></div>
+    <div class="set"><h3>Saat de oylansın mı?</h3><div class="row" id="timeToggle"></div></div>
+    <div class="set" id="midBox"><h3 id="midTitle">Orta nokta</h3><div class="row" id="midToggle"></div><div id="starts" hidden></div></div>
+  </div></details>
+  <div class="steps" aria-hidden="true"><div><i>🔗</i>Linki at</div><div><i>👉</i>Herkes kaydırır</div><div><i>🏆</i>Puan tablosu</div></div>
+  <form id="joinForm" class="row" hidden><input id="code" inputmode="numeric" maxlength="5" placeholder="Arkadaşından aldığın kod" aria-label="Oda kodu"><button>Katıl</button></form>
+  <small id="modeNote"></small>
+</section>
+<section id="invite" hidden>
+  <h2>Odan hazır</h2>
+  <p>Linki gruba gönder, herkes kendi telefonundan oylasın.</p>
+  <a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp'ta paylaş</a>
+  <button id="copyLink">Linki kopyala</button>
+  <p class="link" id="roomLink"></p>
+  <button class="primary" id="voteNow">Oylamaya başla</button>
+</section>
+<section id="join" hidden>
+  <h2>Plan oylamasına davetlisin</h2>
+  <p id="joinInfo"></p>
+  <input id="nickJoin" maxlength="20" placeholder="Takma adın (isteğe bağlı)" aria-label="Takma adın, isteğe bağlı" autocomplete="nickname">
+  <button class="primary" id="joinBtn">Katıl ve oyla</button>
+</section>
+<section id="surpriseView" hidden>
+  <h2>Sana bunu seçtim</h2>
+  <div id="surpriseCard" class="box" aria-live="polite"></div>
+  <button class="primary" id="takeIt">Bu olsun</button>
+  <button id="another">Başka öner</button>
+  <button class="again">Geri dön</button>
+</section>
+<section id="pass" hidden>
+  <div class="emoji">📱</div>
+  <h2 id="passTitle"></h2>
+  <p>Sağa kaydır: varım. Sola kaydır: pas. Seçimlerin diğerlerine gösterilmez.</p>
+  <button class="primary" id="ready">Hazırım</button>
+</section>
+<section id="play" hidden>
+  <p id="who"></p>
+  <div id="bar"><i></i></div>
+  <div id="stage"></div>
+  <div class="row"><button class="no" id="noBtn">Pas</button><button class="yes" id="yesBtn">Varım</button></div>
+  <button id="superBtn"></button>
+</section>
+<section id="timeVote" hidden>
+  <h2>Saat kaçta?</h2>
+  <div class="wrap" id="timeChoices"></div>
+</section>
+<section id="wait" hidden>
+  <h2>Oyun alındı</h2>
+  <p id="waitInfo"></p>
+  <ul id="people"></ul>
+  <a class="btn" id="remind" target="_blank" rel="noopener">Gruba hatırlat</a>
+  <button id="finishNow">Şimdi sonuçlandır</button>
+</section>
+<section id="spinner" hidden>
+  <h2>Puan tablosu</h2>
+  <p id="scoreNote"></p>
+  <ul id="top"></ul>
+  <div id="wheelBox"><div id="pin"></div><canvas id="wheel" width="600" height="600" aria-label="Karar çarkı"></canvas></div>
+  <button class="primary" id="spin"></button>
+</section>
+<section id="match" hidden>
+  <h2 id="matchTitle"></h2>
+  <img id="resultImg" alt="">
+  <p id="matchNote"></p>
+  <div id="route" class="box" hidden></div>
+  <button class="primary" id="shareImg">Kartı paylaş</button>
+  <a class="btn" id="waResult" target="_blank" rel="noopener">Sonucu WhatsApp'a yaz</a>
+  <a id="map" target="_blank" rel="noopener">Haritada yer bul</a>
+  <button class="again">Yeni tur</button>
+</section>
+</main>
+<canvas id="confetti"></canvas>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
