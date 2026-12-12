@@ -1,3 +1,6 @@
+/* beklenmeyen hata olursa sessiz kalma: ekranın üstünde göster */
+addEventListener("error", e => { const b = document.getElementById("err"); if (b && b.hidden) { b.textContent = "Bir hata oluştu: " + (e.message || "bilinmiyor") + ". Sayfayı yenile; sürerse bu yazıyı bize ilet."; b.hidden = false; } });
+addEventListener("unhandledrejection", e => { const b = document.getElementById("err"); if (b && b.hidden) { b.textContent = "Bir hata oluştu: " + ((e.reason && e.reason.message) || "bilinmiyor"); b.hidden = false; } });
 "use strict";
 const $ = id => document.getElementById(id);
 const CFG = window.CONFIG || {};
@@ -27,8 +30,12 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 function copy(text, button) {
-  const no = () => button.textContent = "Kopyalanamadı, elle seç";
-  navigator.clipboard ? navigator.clipboard.writeText(text).then(() => button.textContent = "Kopyalandı", no) : no();
+  const ok = () => button.textContent = "Kopyalandı", no = () => button.textContent = "Kopyalanamadı, linki elle seç";
+  const old = () => {   // eski tarayıcılar ve uygulama içi tarayıcılar için yedek yöntem
+    const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+    let done = false; try { done = document.execCommand("copy"); } catch {} t.remove(); done ? ok() : no();
+  };
+  navigator.clipboard ? navigator.clipboard.writeText(text).then(ok, old) : old();
 }
 
 /* ---------- Supabase (yalnızca RPC) ---------- */
@@ -83,14 +90,12 @@ const CATS = { coffee: "kahve ve tatlı molalarını", food: "yemek planlarını
 function brain() {
   const box = $("brain"), t = TASTE(), n = store.get("taste-n") || 0;
   if (mode === "food") { box.textContent = ""; return; }
-  const parts = [], h = hour();
+  const parts = [];
   if (wx) parts.push(wx.rain >= 50 ? "Yağmur bekleniyor, kapalı alanları öne aldım." : cold ? "Hava serin, kapalı alanlar daha çok çıkacak." : "Hava uygun, açık hava planlarına şans verdim.");
-  if (h >= 19) parts.push("Akşam olduğu için sinema, yemek ve eğlence öne çıktı."); else if (h < 11) parts.push("Sabah olduğu için kahve molaları öne çıktı.");
   const ranked = Object.keys(t).filter(c => CATS[c]).map(c => [c, likeRate(c)]).sort((a, b) => b[1] - a[1]);
   if (ranked.length && ranked[0][1] > .25) parts.push(`${CATS[ranked[0][0]][0].toLocaleUpperCase("tr") + CATS[ranked[0][0]].slice(1)} sık beğendiğini fark ettim, daha çok koydum.`);
   const last = ranked[ranked.length - 1];
   if (last && last[1] < -.15 && last !== ranked[0]) parts.push(`${CATS[last[0]][0].toLocaleUpperCase("tr") + CATS[last[0]].slice(1)} genelde geçtiğin için azalttım.`);
-  parts.push(n ? `${n} oylamadan öğrendim.` : "Oyladıkça zevkini öğrenirim.");
   box.textContent = "🧠 " + parts.join(" ");
   $("resetTaste").disabled = !n;
 }
@@ -123,7 +128,7 @@ function info() {
   brain();
   const size = pool().length, total = Math.min(size, 10 - own.length) + own.length;
   const word = mode === "food" ? "yemek" : "plan";
-  $("deckInfo").textContent = total < 2 ? `Bu ayarlarla 2'den az ${word} var. Temayı ya da bütçeyi genişlet.` : size > 10 - own.length ? `${size} ${word} arasından rastgele ${10 - own.length} tanesi gelecek` + (own.length ? `, ${own.length} tane de senin önerin` : "") + "." : `${total} ${word} oylanacak.`;
+  $("deckInfo").textContent = total < 2 ? `Bu ayarlarla 2'den az ${word} var. Temayı ya da bütçeyi genişlet.` : "";   // yalnızca sorun varsa göster
   $("start").disabled = $("createRoom").disabled = total < 2;
   $("surprise").disabled = total < 1;
 }
@@ -216,8 +221,7 @@ let weatherOk = false, wx = null;
 function paintWeather(name, max, min, rain, source) {
   cold = max < 10 || rain >= 50; weatherOk = true; wx = { max, min, rain }; $("weather").hidden = mode === "food";
   const sign = rain >= 50 ? "🌧️" : rain >= 25 ? "🌦️" : max < 6 ? "❄️" : max < 20 ? "⛅" : "☀️";
-  const hint = rain >= 50 ? "Yağmur ihtimali yüksek, kartlarda kapalı alanlar öne alındı." : cold ? "Hava serin, kartlarda kapalı alanlar öne alındı." : "Hava uygun, açık hava planları da gelebilir.";
-  $("weather").replaceChildren(el("b", "", `${sign} ${name} bugün ${Math.round(max)}° / ${Math.round(min)}° · yağış %${Math.round(rain)}`), el("small", "", hint + " " + source));
+  $("weather").replaceChildren(el("b", "", `${sign} ${name} bugün ${Math.round(max)}° / ${Math.round(min)}° · yağış %${Math.round(rain)}`));
   brain();
 }
 async function weather() {
@@ -357,8 +361,13 @@ function tally() {   // tek telefon modu; oda modunda aynı hesabı sunucu yapar
 }
 
 /* ---------- Oda ---------- */
-const roomUrl = () => location.href.split("#")[0] + "#r-" + game.room;
+const roomUrl = () => location.href.split(/[?#]/)[0] + "?o=" + game.room + "#r-" + game.room;   // bazı uygulamalar # kısmını siler; ? kısmı onlarda da kalır
 const wa = text => "https://wa.me/?text=" + encodeURIComponent(text);
+const inviteText = () => `Bana fark eder! Bugün ${mode === "food" ? "ne yesek" : "ne yapsak"}? Oyunu ver: ${roomUrl()}`;
+function shareable(a, text) {   // telefonda paylaşım menüsü (WhatsApp orada çıkar); yoksa wa.me bağlantısı
+  a.href = wa(text());
+  a.onclick = e => { if (!navigator.share) return; e.preventDefault(); navigator.share({ text: text() }).catch(() => {}); };
+}
 function useRoom(data, room, token) { look(data.cards[0].k === "food" ? "food" : "plan"); romance(data.cards[0].k === "date"); game = { room, token, city: data.city, cards: data.cards, times: data.times, n: data.expected }; drawTimes(); }
 async function createRoom() {
   const draft = { city, cards: pickCards(), times: askTime ? TIMES : [], expected: n };
@@ -366,7 +375,7 @@ async function createRoom() {
   try {
     const r = await rpc("create_room", { p_city: draft.city, p_cards: draft.cards, p_times: draft.times, p_expected: draft.expected, p_name: myNick("nickHome") });
     useRoom(draft, r.room, r.token); store.set("room-" + r.room, r.token); history.replaceState(null, "", "#r-" + r.room);
-    $("roomLink").textContent = previewCall ? "Oda kodu: " + r.room : roomUrl(); $("roomLink").classList.toggle("code", !!previewCall); $("wa").href = wa(`Bana fark eder! Bugün ${mode === "food" ? "ne yesek" : "ne yapsak"}? Oyunu ver: ${roomUrl()}`); $("copyLink").textContent = "Linki kopyala";
+    $("roomLink").textContent = previewCall ? "Oda kodu: " + r.room : roomUrl(); $("roomLink").classList.toggle("code", !!previewCall); shareable($("wa"), inviteText); $("copyLink").textContent = "Linki kopyala";
     show("invite");
   } catch (e) { fail(e.message); }
   $("createRoom").disabled = false;
@@ -389,7 +398,7 @@ async function openRoom(room) {
 async function waitScreen() {
   clearTimeout(poll);
   if ($("wait").hidden) { $("waitInfo").textContent = "Diğerleri bekleniyor…"; $("finishNow").hidden = true; show("wait"); }
-  $("remind").href = wa(`Oylamayı bekliyoruz: ${roomUrl()}`);
+  shareable($("remind"), () => `Oylamayı bekliyoruz: ${roomUrl()}`);
   const room = game.room;
   try {
     const d = await rpc("get_room", { p_room: room, p_token: game.token });
@@ -520,7 +529,7 @@ function confetti() {
 /* ---------- Başlat ---------- */
 document.documentElement.lang = "tr";
 { const saved = store.get("nick"); if (typeof saved === "string") $("nickHome").value = $("nickJoin").value = cleanNick(saved); }
-function home() { clearTimeout(poll); game = null; setMode(mode); if (ONLINE) history.replaceState(null, "", location.href.split("#")[0]); show("home"); }
+function home() { clearTimeout(poll); game = null; setMode(mode); if (ONLINE) history.replaceState(null, "", location.href.split(/[?#]/)[0]); show("home"); }
 chips("cities", Object.keys(PLANS).map(c => [c, c]), city, c => { city = c; $("sideBox").hidden = mode === "food" || c !== "İstanbul"; drawStarts(); info(); weather(); });
 chips("sides", [["", "Fark etmez"], ["A", "Anadolu"], ["V", "Avrupa"]], side, s => { side = s; info(); });
 chips("timeToggle", [[false, "Hayır"], [true, "Evet"]], askTime, v => askTime = v);
@@ -566,6 +575,11 @@ async function enablePreviewRooms() {
 }
 $("joinForm").onsubmit = e => { e.preventDefault(); const code = $("code").value.trim(); if (/^\d{5}$/.test(code)) openRoom(code); else fail("Oda kodu 5 rakamdır."); };
 enablePreviewRooms();
-function route() { const m = location.hash.match(/^#r-([a-f0-9]{10})$/); if (m && ONLINE && (!game || game.room !== m[1])) openRoom(m[1]); }
+function route() {
+  const m = location.hash.match(/^#r-([a-f0-9]{10})$/) || location.search.match(/^\?o=([a-f0-9]{10})$/);
+  if (!m) return;
+  if (!ONLINE) { fail("Bu sayfa oda özelliğine bağlı değil. config.js eksik ya da eski kalmış olabilir; sayfayı yenile."); return; }
+  if (!game || game.room !== m[1]) openRoom(m[1]);
+}
 addEventListener("hashchange", route);
 route();

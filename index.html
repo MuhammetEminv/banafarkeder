@@ -133,6 +133,7 @@ body.date .tile[data-kind="plan"]{--t1:#c8344f;--t2:#8f1f3a}
 #weather{font-size:.88rem;font-weight:600;color:var(--fg)}
 #weather small{display:block;font-weight:400}
 #deckInfo{font-size:.85rem;padding:10px 0 12px;border-top:1px solid var(--line)}
+#deckInfo:empty{display:none}
 #brain{font-size:.85rem;padding:10px 0 12px;border-top:1px solid var(--line)}
 #brain:empty{display:none}
 .cta{display:flex;flex-direction:column;gap:8px}
@@ -184,9 +185,9 @@ body.date .tile[data-kind="plan"]{--t1:#c8344f;--t2:#8f1f3a}
     </div>
     <div class="set" id="tasteBox"><h3>Akıllı öneri</h3><button type="button" id="resetTaste">Öğrendiklerimi sıfırla</button><small>Zevkin yalnızca bu telefonda tutulur.</small></div>
     <div class="set"><h3>Saat de oylansın mı?</h3><div class="row" id="timeToggle"></div></div>
-    <div class="set" id="midBox"><h3 id="midTitle">Orta nokta</h3><div class="row" id="midToggle"></div><div id="starts" hidden></div></div>
+    <div class="set" id="midBox"><h3 id="midTitle">Orta nokta</h3><div class="row" id="midToggle"></div><div id="starts" hidden></div>
+    <small>Hava durumu verisi: Open-Meteo.com</small></div>
   </div></details>
-  <div class="steps" aria-hidden="true"><div><i>🔗</i>Linki at</div><div><i>👉</i>Herkes kaydırır</div><div><i>🏆</i>Puan tablosu</div></div>
   <form id="joinForm" class="row" hidden><input id="code" inputmode="numeric" maxlength="5" placeholder="Arkadaşından aldığın kod" aria-label="Oda kodu"><button>Katıl</button></form>
   <small id="modeNote"></small>
 </section>
