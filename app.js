@@ -14,7 +14,7 @@ const THEMES = { "Hepsi": p => p[7] !== 2, "İlk buluşma": p => p[7] > 0 };
 
 const FOOD_THEMES = { "Hepsi": () => true, "Hızlı": f => f[4].includes("hizli"), "Hafif": f => f[4].includes("hafif") };
 let mode = "plan", date = false, groupSize = 2;
-let n = 2, city = "İstanbul", side = "", budget = 2, theme = "Hepsi", own = [], mid = false, starts = [], askTime = false, cold = false;
+let n = 2, city = "İstanbul", side = "", budget = 3, theme = "Hepsi", own = [], mid = false, starts = [], askTime = false, cold = false;
 let game = null;   // {city, cards, times, n, room, token}
 let mySuper = null;
 let player, i, busy, likes, myVeto, vetoLeft, ballots, result, winnerCard, poll, angle = 0;
@@ -192,11 +192,11 @@ function drawModes() {   // üç büyük seçenek; hangisi seçiliyse yelpaze de
 }
 function setMode(m) {   // ana ekrandaki anahtar
   if (date) n = groupSize;
-  look(m); theme = "Hepsi"; own = []; budget = 2; drawCounts(); drawStarts();
+  look(m); theme = "Hepsi"; own = []; budget = 3; drawCounts(); drawStarts();
   const food = m === "food";
   $("themeBox").hidden = !food;
   if (food) chips("themes", Object.keys(FOOD_THEMES).map(t => [t, t]), theme, pickTheme);
-  chips("budgets", food ? [[2, "Fark etmez"], [1, "Uygun"]] : [[2, "Fark etmez"], [1, "Uygun"], [0, "Ücretsiz"]], budget, b => { budget = b; info(); });
+  chips("budgets", (food ? [[1, "₺"], [2, "₺₺"], [3, "₺₺₺"]] : [[0, "Ücretsiz"], [1, "₺"], [2, "₺₺"], [3, "₺₺₺"]]), budget, b => { budget = b; info(); });   // seçilen ve altındakiler gelir
   $("own").placeholder = food ? "Örn. annemin köftesi" : "Örn. bizim kafe";
   $("sideBox").hidden = food || city !== "İstanbul";
   $("cityField").hidden = food;   // yemekte şehir şimdilik yok
