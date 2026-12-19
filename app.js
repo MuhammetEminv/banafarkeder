@@ -78,6 +78,7 @@ function weightOf(p) {   // 1 = nötr; büyükse destede çıkma şansı artar
   if (cold) w *= out ? .25 : 1.3; else w *= out ? 1.2 : 1;
   if (h >= 19) w *= out ? .5 : /stage|game|food|coffee/.test(cat) ? 1.3 : 1;
   else if (h < 11 && cat === "coffee") w *= 1.4;
+  if (p[8]) w *= .5;   // genel semt molaları, özel yerlerin önüne geçmesin
   return Math.max(.1, w);
 }
 const smart = (arr, plan) => arr.map(x => [Math.random() ** (1 / weightOf(plan(x))), x]).sort((a, b) => b[0] - a[0]).map(x => x[1]);   // ağırlıklı rastgele sıra
@@ -189,7 +190,34 @@ function drawModes() {   // üç büyük seçenek; hangisi seçiliyse yelpaze de
   [...$("modes").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === mode));
   $("dateToggle").hidden = mode === "food"; $("dateToggle").setAttribute("aria-pressed", date);
   $("fan").replaceChildren(...FAN[k].map(e => el("i", "", e)));
+  $("fan").dataset.kind = k;
 }
+const FANPOOL = { plan: ["☕", "🎡", "🎬", "🎳", "🌉", "🍰", "🎨", "🚶", "🎯", "🧗", "🛶", "🏛️"], food: ["🍜", "🍕", "🧆", "🍣", "🥙", "🍔", "🥘", "🍛", "🥗", "🌮"], date: ["🌅", "💘", "🍷", "🌹", "🕯️", "🎻", "🍰", "✨"] };
+const FANREST = [[-56, 0, -13], [0, -10, 0], [56, 0, 13]];
+let fanBusy = false;
+function scatterFan() {   // kartlara tıklayınca dağılır, yeni emojilerle toplanır
+  const box = $("fan"), cards = [...box.children];
+  if (fanBusy || !cards.length) return;
+  fanBusy = true;
+  const pool = shuffle(FANPOOL[box.dataset.kind] || FANPOOL.plan).slice(0, 3);
+  const rest = i => `translateX(${FANREST[i][0]}px) translateY(${FANREST[i][1]}px) rotate(${FANREST[i][2]}deg)`;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    cards.forEach((c, i) => { c.textContent = pool[i]; c.animate([{ opacity: 0 }, { opacity: 1 }], 250); });
+    setTimeout(() => { fanBusy = false; }, 260); return;
+  }
+  const dir = [[-150, -70, -38], [0, -110, 14], [150, -70, 38]];
+  let done = 0;
+  cards.forEach((c, i) => {
+    const [dx, dy, dr] = dir[i], j = () => (Math.random() - .5) * 40;
+    const out = `translateX(${dx + j()}px) translateY(${dy + j()}px) rotate(${dr * 2.4 + j()}deg) scale(1.12)`;
+    const a = c.animate([{ transform: rest(i) }, { transform: out, offset: .38, easing: "ease-in-out" }, { transform: out, offset: .5 }, { transform: rest(i) }],
+      { duration: 1100, delay: i * 60, easing: "cubic-bezier(.2,.9,.3,1.15)" });
+    setTimeout(() => { c.textContent = pool[i]; }, 560 + i * 60);
+    a.onfinish = () => { if (++done === cards.length) fanBusy = false; };
+  });
+}
+$("fan").onclick = scatterFan;
+$("fan").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scatterFan(); } };
 function setMode(m) {   // ana ekrandaki anahtar
   if (date) n = groupSize;
   look(m); theme = "Hepsi"; own = []; budget = 3; drawCounts(); drawStarts();
@@ -206,7 +234,7 @@ function setMode(m) {   // ana ekrandaki anahtar
 }
 
 /* ---------- Hava ---------- */
-const GEO = { "İstanbul": [41.01, 28.98], "Ankara": [39.93, 32.86], "İzmir": [38.42, 27.14] };
+const GEO = { "İstanbul": [41.01, 28.98], "Ankara": [39.93, 32.86], "İzmir": [38.42, 27.14], "Bursa": [40.19, 29.06], "Eskişehir": [39.78, 30.52] };
 const SAVED = {   // [en yüksek, en düşük, yağış %]; canlı veri alınamazsa kullanılır
   "2026-12-10": { "İstanbul": [10.4, 7.3, 10], "Ankara": [1.4, -4.9, 10], "İzmir": [13, 5.8, 10] },
   "2026-12-11": { "İstanbul": [11.5, 7.8, 35], "Ankara": [2.7, -.5, 75], "İzmir": [14.8, 8.8, 20] },
