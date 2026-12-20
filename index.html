@@ -19,7 +19,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0c2028;--surface:#153039;--fg:#eaf4f5;--muted:#9bbac2;--line:#2b4b55;--yes:#35b8a2;--no:#ee6a80;--on-strong:#08181e;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 32px -18px rgba(0,0,0,.8)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:radial-gradient(110% 420px at 50% 0,color-mix(in srgb,var(--accent) 24%,transparent),transparent) no-repeat,var(--bg);color:var(--fg);font:16px/1.5 var(--body)}
+body{background:var(--bg);background:radial-gradient(110% 420px at 50% 0,color-mix(in srgb,var(--accent) 24%,transparent),transparent) no-repeat,var(--bg);color:var(--fg);font:16px/1.5 var(--body)}
 main{max-width:420px;margin:0 auto;padding-block:20px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center}
 section{display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);font-weight:800;margin:0;line-height:1.05;text-wrap:balance}
@@ -105,7 +105,7 @@ body.date{--bg:#fbeef0;--surface:#fff;--fg:#43141d;--muted:#8b5a63;--line:#efd0d
 .hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px}
 #appName{letter-spacing:-.02em}
 .fan{cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;width:220px;height:118px;margin-bottom:4px}
-.fan i{position:absolute;left:50%;bottom:0;width:82px;height:104px;margin-left:-41px;border-radius:20px;background:var(--surface);border:2px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;font:normal 2.5rem/1 var(--body);transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r));animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both}
+.fan i{-webkit-transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r));position:absolute;left:50%;bottom:0;width:82px;height:104px;margin-left:-41px;border-radius:20px;background:var(--surface);border:2px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;font:normal 2.5rem/1 var(--body);transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r));animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both}
 .fan i:nth-child(1){--x:-56px;--y:0px;--r:-13deg}
 .fan i:nth-child(2){--x:0px;--y:-10px;--r:0deg;z-index:1;animation-delay:.08s}
 .fan i:nth-child(3){--x:56px;--y:0px;--r:13deg;animation-delay:.16s}
@@ -256,6 +256,6 @@ body.date .tile[data-kind="plan"]{--t1:#c8344f;--t2:#8f1f3a}
 </section>
 </main>
 <canvas id="confetti"></canvas>
-<script src="config.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
