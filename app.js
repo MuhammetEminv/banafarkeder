@@ -325,7 +325,7 @@ async function wikiPhoto(c) {   // Vikipedi aramasıyla ilk uygun görseli bulur
 function face(c) {   // kartın içeriği: fotoğraf varsa o, yoksa emoji
   const visual = el("div", "emoji", c.e);
   if (c.place && c.place !== "Sizin öneriniz") {
-    const img = el("img", "photo"); img.alt = c.name; img.loading = "lazy"; img.src = "photos/" + slug(c) + ".jpg";
+    const img = el("img", "photo"); img.alt = c.name; img.src = "photos/" + slug(c) + ".jpg";
     img.onload = () => visual.replaceWith(img);
     img.onerror = () => {   // klasörde yoksa, yalnızca tarihi/ünlü yerler için Vikipedi'den otomatik fotoğraf
       img.onerror = null;
