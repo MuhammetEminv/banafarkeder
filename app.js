@@ -303,11 +303,35 @@ function icon(key) {
   return svg;
 }
 const slug = c => (c.name + "-" + c.place).toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const LANDMARK = /Cami|Türbe|Saray|Sarnıç|Kale|Kule|Köprü|Han$|Hanı|Külliye|Müze|Kasrı|Sur|Hisar|Kilise|Çarşı|Meydan|Gölü|Vadi|Höyük|Antik|Agora|Kervansaray|Hamam|Medrese|Anıt|Tepesi|Teleferik|Şato|Park$|Parkı|Ada$|Köşk|Bedesten|Mağara|Şelale|Manastır|Tapınak|Stadyum|Ormanı/;
+const GENERIC = /yürüyüş|molası|kahve|çay|atölye|kafe|tur$|turu|yemek|kahvaltı|gezi/i;
+const isLandmark = n => LANDMARK.test(n) && !GENERIC.test(n);
+const WP = (() => { try { return JSON.parse(localStorage.getItem("wp") || "{}"); } catch (e) { return {}; } })();
+const wpSave = () => { try { localStorage.setItem("wp", JSON.stringify(WP)); } catch (e) {} };
+const norm = t => t.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9 ]/g, " ");
+async function wikiPhoto(c) {   // Vikipedi aramasıyla ilk uygun görseli bulur, tarayıcıda saklar
+  const key = slug(c);
+  if (key in WP) return WP[key];
+  try {
+    const q = encodeURIComponent(c.name + " " + c.place);
+    const r = await fetch("https://tr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&gsrsearch=" + q + "&prop=pageimages&piprop=thumbnail&pithumbsize=700");
+    const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
+    const words = norm(c.name).split(" ").filter(w => w.length >= 4).map(w => w.slice(0, 5));
+    const hit = pages.find(p => p.thumbnail && words.some(w => norm(p.title).includes(w)));
+    WP[key] = hit ? hit.thumbnail.source : null; wpSave();
+    return WP[key];
+  } catch (e) { return null; }
+}
 function face(c) {   // kartın içeriği: fotoğraf varsa o, yoksa emoji
   const visual = el("div", "emoji", c.e);
   if (c.place && c.place !== "Sizin öneriniz") {
     const img = el("img", "photo"); img.alt = c.name; img.loading = "lazy"; img.src = "photos/" + slug(c) + ".jpg";
-    img.onload = () => visual.replaceWith(img); img.onerror = () => img.remove();
+    img.onload = () => visual.replaceWith(img);
+    img.onerror = () => {   // klasörde yoksa, yalnızca tarihi/ünlü yerler için Vikipedi'den otomatik fotoğraf
+      img.onerror = null;
+      if (!isLandmark(c.name)) return;
+      wikiPhoto(c).then(u => { if (u) { img.onload = () => visual.replaceWith(img); img.src = u; } });
+    };
   }
   const meta = el("div", "meta");
   if (c.c !== undefined) {
