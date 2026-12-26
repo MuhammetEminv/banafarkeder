@@ -78,7 +78,7 @@ function weightOf(p) {   // 1 = nötr; büyükse destede çıkma şansı artar
   if (cold) w *= out ? .25 : 1.3; else w *= out ? 1.2 : 1;
   if (h >= 19) w *= out ? .5 : /stage|game|food|coffee/.test(cat) ? 1.3 : 1;
   else if (h < 11 && cat === "coffee") w *= 1.4;
-  if (p[8]) w *= .5;   // genel semt molaları, özel yerlerin önüne geçmesin
+  if (p[8]) w *= .35;   // genel semt molaları, özel yerlerin önüne geçmesin
   return Math.max(.1, w);
 }
 const smart = (arr, plan) => arr.map(x => [Math.random() ** (1 / weightOf(plan(x))), x]).sort((a, b) => b[0] - a[0]).map(x => x[1]);   // ağırlıklı rastgele sıra
@@ -117,11 +117,13 @@ function pickCards() {
   if (mid) {   // orta nokta: en dengeli 20 yer arasından rastgele 10
     list = smart(list.map(p => [p, Math.max(...starts.slice(0, n).map(s => km(XY[city][s], XY[city][p[2]])))]).sort((a, b) => a[1] - b[1]).slice(0, 20), x => x[0]);
   } else list = list.map(p => [p, null]);
-  // Her destede en az 3 keyif molası; ilk buluşmada ayrıca 4 özel aktivite
+  // Her destede 2 keyif molası (kahve/tatlı); kalanlar aktivite ve gezi. Tatlı-kahve ikiden fazla çıkmasın.
   const special = date ? list.filter(x => x[0][7] === 2).slice(0, Math.min(4, slots)) : [];
-  const cafes = list.filter(x => isCafe(x[0]) && !special.includes(x)).slice(0, Math.min(3, slots - special.length));
-  const rest = list.filter(x => !special.includes(x) && !cafes.includes(x));
-  list = shuffle([...special, ...cafes, ...rest.slice(0, slots - special.length - cafes.length)]);
+  const cafes = list.filter(x => isCafe(x[0]) && !special.includes(x)).slice(0, Math.min(2, slots - special.length));
+  const others = list.filter(x => !special.includes(x) && !cafes.includes(x));
+  const room = slots - special.length - cafes.length;
+  const main = others.filter(x => !isCafe(x[0])), extra = others.filter(x => isCafe(x[0]));
+  list = shuffle([...special, ...cafes, ...main.slice(0, room), ...(main.length < room ? extra.slice(0, room - main.length) : [])]);
   const cards = list.map(([p, far]) => ({ k: date ? "date" : "plan", e: p[0], name: p[1], place: p[2], note: p[3], o: p[6], c: p[5], far: far === null ? null : Math.max(1, Math.round(far)) }));
   return shuffle([...cards, ...own.map(v => ({ k: date ? "date" : "plan", e: "⭐", name: v, place: "Sizin öneriniz", note: "", far: null }))]);
 }
@@ -303,23 +305,25 @@ function icon(key) {
   return svg;
 }
 const slug = c => (c.name + "-" + c.place).toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const LANDMARK = /Cami|Türbe|Saray|Sarnıç|Kale|Kule|Köprü|Han$|Hanı|Külliye|Müze|Kasrı|Sur|Hisar|Kilise|Çarşı|Meydan|Gölü|Vadi|Höyük|Antik|Agora|Kervansaray|Hamam|Medrese|Anıt|Tepesi|Teleferik|Şato|Park$|Parkı|Ada$|Köşk|Bedesten|Mağara|Şelale|Manastır|Tapınak|Stadyum|Ormanı/;
+const NAMED = /Ayasofya|Kapalıçarşı|Yerebatan|İstanbul Modern|Kariye|Miniatürk|Korusu|Atakule|CerModern|Altınpark|Gordion|Kadifekale|Asansör|Sanat Merkezi|Kültürpark|Kuş Cenneti|Akropol|Şirince|Orman Çiftliği|Harikalar Diyarı|Hasanağa|Rekreasyon|Kentpark|Sazova|Odunpazarı evleri|Cumalıkızık sokakları|Akvaryum|İznik surları|Dario Moreno|Tirilye|Levanten|Atlıhan|Haller|Şile feneri/;
+const LANDMARK = /Cami|Türbe|Saray|Sarnı|Kale|Kule|Köprü|Han$|Hanı|Külliye|Müze|Kasrı|Sur|Hisar|Kilise|Çarşı|Meydan|Gölü|Vadi|Höyük|Antik|Agora|Kervansaray|Hamam|Medrese|Anıt|Tepesi|Teleferik|Şato|Park$|Parkı|Ada$|Köşk|Bedesten|Mağara|Şelale|Manastır|Tapınak|Stadyum|Ormanı/;
 const GENERIC = /yürüyüş|molası|kahve|çay|atölye|kafe|tur$|turu|yemek|kahvaltı|gezi/i;
-const isLandmark = n => LANDMARK.test(n) && !GENERIC.test(n);
-const WP = (() => { try { return JSON.parse(localStorage.getItem("wp") || "{}"); } catch (e) { return {}; } })();
-const wpSave = () => { try { localStorage.setItem("wp", JSON.stringify(WP)); } catch (e) {} };
+const isLandmark = n => NAMED.test(n) || (LANDMARK.test(n) && !GENERIC.test(n));
+const WP = (() => { try { return JSON.parse(localStorage.getItem("wp2") || "{}"); } catch (e) { return {}; } })();
+const wpSave = () => { try { localStorage.setItem("wp2", JSON.stringify(WP)); } catch (e) {} };
 const norm = t => t.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9 ]/g, " ");
 async function wikiPhoto(c) {   // Vikipedi aramasıyla ilk uygun görseli bulur, tarayıcıda saklar
   const key = slug(c);
   if (key in WP) return WP[key];
   try {
-    const q = encodeURIComponent(c.name + " " + c.place);
-    const r = await fetch("https://tr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&gsrsearch=" + q + "&prop=pageimages&piprop=thumbnail&pithumbsize=700");
-    const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
     const words = norm(c.name).split(" ").filter(w => w.length >= 4).map(w => w.slice(0, 5));
-    const hit = pages.find(p => p.thumbnail && words.some(w => norm(p.title).includes(w)));
-    WP[key] = hit ? hit.thumbnail.source : null; wpSave();
-    return WP[key];
+    for (const term of [c.name + " " + c.place, c.name + " " + city, c.name]) {
+      const r = await fetch("https://tr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&gsrsearch=" + encodeURIComponent(term) + "&prop=pageimages&piprop=thumbnail&pithumbsize=700");
+      const pages = Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index);
+      const hit = pages.find(p => p.thumbnail && words.some(w => norm(p.title).includes(w)));
+      if (hit) { WP[key] = hit.thumbnail.source; wpSave(); return WP[key]; }
+    }
+    WP[key] = null; wpSave(); return null;
   } catch (e) { return null; }
 }
 function face(c) {   // kartın içeriği: fotoğraf varsa o, yoksa emoji
