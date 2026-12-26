@@ -89,7 +89,9 @@ body.date{--bg:#fbeef0;--surface:#fff;--fg:#43141d;--muted:#8b5a63;--line:#efd0d
 .link.code{font:800 2.2rem var(--display)}
 
 .emoji{display:block}
-.photo{width:100%;height:150px;object-fit:cover;border-radius:18px;display:block}
+.photo{width:100%;height:150px;object-fit:cover;border-radius:18px;display:block;background:var(--line)}
+.card .emoji{height:150px;display:flex;align-items:center;justify-content:center}
+.card{will-change:transform}
 .price{display:inline-flex;align-items:center;font-size:1.1rem;font-weight:700;letter-spacing:.08em;color:var(--fg)}
 .price i{font-style:normal;color:var(--muted);opacity:.38}
 .price i.on{opacity:1;color:var(--fg)}
@@ -256,6 +258,6 @@ body.date .tile[data-kind="plan"]{--t1:#c8344f;--t2:#8f1f3a}
 </section>
 </main>
 <canvas id="confetti"></canvas>
-<script src="config.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=5"></script>

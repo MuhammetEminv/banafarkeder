@@ -326,17 +326,26 @@ async function wikiPhoto(c) {   // Vikipedi aramasıyla ilk uygun görseli bulur
     WP[key] = null; wpSave(); return null;
   } catch (e) { return null; }
 }
-function face(c) {   // kartın içeriği: fotoğraf varsa o, yoksa emoji
-  const visual = el("div", "emoji", c.e);
+const PH = {};   // kart fotoğrafları: adres, ya da yoksa false
+const probe = u => new Promise(res => { const im = new Image(); im.onload = () => im.decode().then(() => res(u), () => res(u)); im.onerror = () => res(null); im.src = u; });
+async function photoOf(c) {
+  const k = slug(c);
+  if (k in PH) return PH[k];
+  let u = null;
   if (c.place && c.place !== "Sizin öneriniz") {
-    const img = el("img", "photo"); img.alt = c.name; img.src = "photos/" + slug(c) + ".jpg";
-    img.onload = () => visual.replaceWith(img);
-    img.onerror = () => {   // klasörde yoksa, yalnızca tarihi/ünlü yerler için Vikipedi'den otomatik fotoğraf
-      img.onerror = null;
-      if (!isLandmark(c.name)) return;
-      wikiPhoto(c).then(u => { if (u) { img.onload = () => visual.replaceWith(img); img.src = u; } });
-    };
+    u = await probe("photos/" + k + ".jpg");
+    if (!u && isLandmark(c.name)) { const w = await wikiPhoto(c); if (w) u = await probe(w); }
   }
+  return (PH[k] = u || false);
+}
+// Kartlar gösterilmeden önce fotoğrafları arka planda hazırlar; en fazla ms kadar bekler
+const warm = (cards, ms = 1500) => Promise.race([Promise.all(cards.map(photoOf)), new Promise(r => setTimeout(r, ms))]);
+let warming = Promise.resolve();
+function face(c) {   // kartın içeriği: hazırsa fotoğraf, değilse emoji (sonradan değişmez, titremez)
+  const url = PH[slug(c)];
+  let visual;
+  if (url) { visual = el("img", "photo"); visual.alt = c.name; visual.decoding = "sync"; visual.src = url; }
+  else visual = el("div", "emoji", c.e);
   const meta = el("div", "meta");
   if (c.c !== undefined) {
     const price = el("span", "price"), level = c.c + 1;
@@ -356,7 +365,7 @@ function face(c) {   // kartın içeriği: fotoğraf varsa o, yoksa emoji
 
 /* ---------- Kaydırma ---------- */
 function handoff() { $("passTitle").textContent = player ? `Telefonu ${player + 1}. kişiye ver` : "İlk sıra sende"; show("pass"); }
-function startDeck() { i = 0; busy = false; likes = []; myVeto = null; mySuper = null; show("play"); render(); }
+function startDeck() { i = 0; busy = false; likes = []; myVeto = null; mySuper = null; warming.then(() => { show("play"); render(); }); }
 function cardEl(k, cls) {
   const c = game.cards[k], d = el("div", "card " + cls);
   d.append(el("span", "stamp y", mode === "food" ? "YERİM" : "VARIM"), el("span", "stamp n", "PAS"), ...face(c));
@@ -424,7 +433,7 @@ function shareable(a, text) {   // telefonda paylaşım menüsü (WhatsApp orada
   a.href = wa(text());
   a.onclick = e => { if (!navigator.share) return; e.preventDefault(); navigator.share({ text: text() }).catch(() => {}); };
 }
-function useRoom(data, room, token) { look(data.cards[0].k === "food" ? "food" : "plan"); romance(data.cards[0].k === "date"); game = { room, token, city: data.city, cards: data.cards, times: data.times, n: data.expected }; drawTimes(); }
+function useRoom(data, room, token) { look(data.cards[0].k === "food" ? "food" : "plan"); romance(data.cards[0].k === "date"); game = { room, token, city: data.city, cards: data.cards, times: data.times, n: data.expected }; warming = warm(game.cards); drawTimes(); }
 async function createRoom() {
   const draft = { city, cards: pickCards(), times: askTime ? TIMES : [], expected: n };
   $("createRoom").disabled = true;
@@ -508,8 +517,7 @@ function surprise() {
   const options = pickCards();
   surpriseCard = options.find(c => c.name !== last) || options[0];
   const c = surpriseCard;
-  $("surpriseCard").replaceChildren(...face(c));
-  show("surpriseView");
+  warm([c], 1200).then(() => { $("surpriseCard").replaceChildren(...face(c)); show("surpriseView"); });
 }
 function takeSurprise() {
   game = { city, cards: [surpriseCard], times: [], n: 1 };
@@ -597,7 +605,7 @@ $("modeNote").textContent = ONLINE ? "Planlar örnektir; seans ve açılış saa
 $("dateToggle").onclick = () => pickTheme(date ? "Hepsi" : "İlk buluşma");
 $("resetTaste").onclick = () => { store.set("taste", {}); store.set("taste-n", 0); brain(); };
 $("createRoom").onclick = createRoom;
-$("start").onclick = () => { game = { city, cards: pickCards(), times: askTime ? TIMES : [], n }; player = 0; ballots = []; drawTimes(); handoff(); };
+$("start").onclick = () => { game = { city, cards: pickCards(), times: askTime ? TIMES : [], n }; warming = warm(game.cards); player = 0; ballots = []; drawTimes(); handoff(); };
 $("ready").onclick = startDeck;
 $("voteNow").onclick = startDeck;
 $("joinBtn").onclick = async () => {
